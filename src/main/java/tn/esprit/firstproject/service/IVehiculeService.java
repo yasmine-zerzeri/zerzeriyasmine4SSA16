@@ -1,39 +1,63 @@
 package tn.esprit.firstproject.service;
 
-import tn.esprit.firstproject.entities.Vehicule;
-import tn.esprit.firstproject.webcontroller.dto.vehiculeDTO;
+import tn.esprit.firstproject.entities.CategorieVehicule;
+import tn.esprit.firstproject.entities.StatutVehicule;
+import tn.esprit.firstproject.web.dto.NbVehiculesAgenceDTO;
+import tn.esprit.firstproject.web.dto.VehiculeRequestDTO;
+import tn.esprit.firstproject.web.dto.VehiculeResponseDTO;
+import tn.esprit.firstproject.web.dto.VehiculeResumeDTO;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 public interface IVehiculeService {
-    Vehicule addVehicule(Vehicule vehicule);
-    List<Vehicule> retrieveAllVehicules();
-    Vehicule retrieveVehicule(Long idVehicule);
 
-    Vehicule updateVehicule(Vehicule vehicule);
+    VehiculeResponseDTO findById(Long id);
 
-    void removeVehicule(Long idVehicule);
+    List<VehiculeResumeDTO> findAll();
 
-    // Lie un vehicule existant a une agence existante
-    Vehicule assignVehiculeToAgence(Long idVehicule, Long idAgence);
+    VehiculeResponseDTO create(VehiculeRequestDTO dto);
 
-    // Ajoute un equipement existant a un vehicule existant
-    Vehicule assignEquipementToVehicule(Long idVehicule, Long idEquipement);
+    VehiculeResponseDTO update(Long id, VehiculeRequestDTO dto);
 
-    // Cree un nouveau vehicule et le rattache directement a une agence existante
-    Vehicule addVehiculeAndAssignToAgence(Long idAgence, Vehicule vehicule);
+    void delete(Long id);
 
-    // Cree un vehicule, le rattache a une agence existante et lui affecte des equipements existants
-    Vehicule addVehiculeAndAssignEquipementsAndAgence(Long idAgence, List<Long> idEquipements, Vehicule vehicule);
+    VehiculeResponseDTO assignVehiculeToAgence(Long idVehicule, Long idAgence);
 
-    // Retire l'agence d'un vehicule (agence_id = NULL)
-    Vehicule unassignVehiculeFromAgence(Long idVehicule);
+    VehiculeResponseDTO assignEquipementToVehicule(Long idVehicule, Long idEquipement);
 
-    // Retire un equipement d'un vehicule (supprime la ligne de vehicule_equipement, l'equipement reste en base)
-    Vehicule unassignEquipementFromVehicule(Long idVehicule, Long idEquipement);
+    List<VehiculeResumeDTO> findByMarque(String marque);
 
-    // Convertit un vehicule en DTO (delegue a MapStruct)
-    vehiculeDTO toDTO(Vehicule vehicule);
+    List<VehiculeResumeDTO> findByCategorieAndStatut(CategorieVehicule categorie, StatutVehicule statut);
 
-    //vehiculeDTO toDTO(Vehicule vehicule);
+    List<VehiculeResumeDTO> findByTarifEntre(BigDecimal min, BigDecimal max);
+
+    List<VehiculeResumeDTO> findByModeleContenant(String motCle);
+
+    List<VehiculeResumeDTO> findByCategories(List<CategorieVehicule> categories);
+
+    boolean existsByImmatriculation(String immatriculation);
+
+    long countByStatut(StatutVehicule statut);
+
+    List<VehiculeResumeDTO> findTroisMoinsChers();
+
+    List<VehiculeResumeDTO> findByAgence(Long agenceId);
+
+    List<VehiculeResumeDTO> findSansAgence();
+
+    List<VehiculeResumeDTO> findByVilleAgence(String ville);
+
+    List<VehiculeResumeDTO> findByEquipement(String libelle);
+
+    List<VehiculeResumeDTO> findAvecAuMoinsNEquipements(long n);
+
+    List<VehiculeResumeDTO> findReservesParClient(Long clientId);
+
+    List<VehiculeResumeDTO> findJamaisReserves();
+
+    List<VehiculeResumeDTO> findEnMaintenanceLe(LocalDate date);
+
+    List<NbVehiculesAgenceDTO> compterParAgence();
 }

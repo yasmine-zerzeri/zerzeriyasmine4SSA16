@@ -1,24 +1,29 @@
 package tn.esprit.firstproject.webcontroller;
 
-import jakarta.persistence.EntityNotFoundException;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import tn.esprit.firstproject.entities.Vehicule;
+import tn.esprit.firstproject.entities.CategorieVehicule;
+import tn.esprit.firstproject.entities.StatutVehicule;
 import tn.esprit.firstproject.service.IVehiculeService;
-import tn.esprit.firstproject.webcontroller.dto.vehiculeDTO;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import tn.esprit.firstproject.web.dto.NbVehiculesAgenceDTO;
+import tn.esprit.firstproject.web.dto.VehiculeRequestDTO;
+import tn.esprit.firstproject.web.dto.VehiculeResponseDTO;
+import tn.esprit.firstproject.web.dto.VehiculeResumeDTO;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -29,82 +34,127 @@ public class VehiculeResController {
 
     private final IVehiculeService vehiculeService;
 
-    @PostMapping
-    public ResponseEntity<vehiculeDTO> createVehicule(@RequestBody Vehicule vehicule) {
-        Vehicule createdVehicule = vehiculeService.addVehicule(vehicule);
-        return new ResponseEntity<>(vehiculeService.toDTO(createdVehicule), HttpStatus.CREATED);
-    }
-
     @GetMapping
-    public ResponseEntity<List<vehiculeDTO>> getAllVehicules() {
-        return ResponseEntity.ok(vehiculeService.retrieveAllVehicules().stream().map(vehiculeService::toDTO).toList());
+    public List<VehiculeResumeDTO> findAll() {
+        return vehiculeService.findAll();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<vehiculeDTO> getVehicule(@PathVariable Long id) {
-        return ResponseEntity.ok(vehiculeService.toDTO(vehiculeService.retrieveVehicule(id)));
+    public VehiculeResponseDTO findById(@PathVariable Long id) {
+        return vehiculeService.findById(id);
+    }
+
+    @PostMapping
+    public ResponseEntity<VehiculeResponseDTO> create(@Valid @RequestBody VehiculeRequestDTO dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(vehiculeService.create(dto));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<vehiculeDTO> updateVehicule(@PathVariable Long id, @RequestBody Vehicule vehicule) {
-        vehicule.setIdVehicule(id);
-        return ResponseEntity.ok(vehiculeService.toDTO(vehiculeService.updateVehicule(vehicule)));
+    public VehiculeResponseDTO update(@PathVariable Long id, @Valid @RequestBody VehiculeRequestDTO dto) {
+        return vehiculeService.update(id, dto);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteVehicule(@PathVariable Long id) {
-        vehiculeService.removeVehicule(id);
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        vehiculeService.delete(id);
         return ResponseEntity.noContent().build();
     }
 
-    // Lie un vehicule existant a une agence existante : PUT /api/vehicules/{idVehicule}/agence/{idAgence}
     @PutMapping("/{idVehicule}/agence/{idAgence}")
-    public ResponseEntity<vehiculeDTO> assignVehiculeToAgence(@PathVariable Long idVehicule,
-                                                           @PathVariable Long idAgence) {
-        return ResponseEntity.ok(vehiculeService.toDTO(vehiculeService.assignVehiculeToAgence(idVehicule, idAgence)));
+    public VehiculeResponseDTO assignVehiculeToAgence(@PathVariable Long idVehicule, @PathVariable Long idAgence) {
+        return vehiculeService.assignVehiculeToAgence(idVehicule, idAgence);
     }
 
-    // Ajoute un equipement existant a un vehicule existant : PUT /api/vehicules/{idVehicule}/equipement/{idEquipement}
     @PutMapping("/{idVehicule}/equipement/{idEquipement}")
-    public ResponseEntity<vehiculeDTO> assignEquipementToVehicule(@PathVariable Long idVehicule,
-                                                               @PathVariable Long idEquipement) {
-        return ResponseEntity.ok(vehiculeService.toDTO(vehiculeService.assignEquipementToVehicule(idVehicule, idEquipement)));
+    public VehiculeResponseDTO assignEquipementToVehicule(@PathVariable Long idVehicule,
+                                                          @PathVariable Long idEquipement) {
+        return vehiculeService.assignEquipementToVehicule(idVehicule, idEquipement);
     }
 
-    // Cree un vehicule + agence + equipements : POST /api/vehicules/agence/{idAgence}/equipements?idEquipements=1&idEquipements=2
-    @PostMapping("/agence/{idAgence}/equipements")
-    public ResponseEntity<vehiculeDTO> addVehiculeAndAssignEquipementsAndAgence(@PathVariable Long idAgence,
-                                                                             @RequestParam List<Long> idEquipements,
-                                                                             @RequestBody Vehicule vehicule) {
-        Vehicule created = vehiculeService.addVehiculeAndAssignEquipementsAndAgence(idAgence, idEquipements, vehicule);
-        return new ResponseEntity<>(vehiculeService.toDTO(created), HttpStatus.CREATED);
+    @GetMapping("/recherche/marque/{marque}")
+    public List<VehiculeResumeDTO> findByMarque(@PathVariable String marque) {
+        return vehiculeService.findByMarque(marque);
     }
 
-    // Retire l'agence d'un vehicule : DELETE /api/vehicules/{idVehicule}/agence
-    @DeleteMapping("/{idVehicule}/agence")
-    public ResponseEntity<vehiculeDTO> unassignVehiculeFromAgence(@PathVariable Long idVehicule) {
-        return ResponseEntity.ok(vehiculeService.toDTO(vehiculeService.unassignVehiculeFromAgence(idVehicule)));
+    @GetMapping("/recherche/categorie/{categorie}/statut/{statut}")
+    public List<VehiculeResumeDTO> findByCategorieAndStatut(@PathVariable CategorieVehicule categorie,
+                                                            @PathVariable StatutVehicule statut) {
+        return vehiculeService.findByCategorieAndStatut(categorie, statut);
     }
 
-    // Retire un equipement d'un vehicule : DELETE /api/vehicules/{idVehicule}/equipement/{idEquipement}
-    @DeleteMapping("/{idVehicule}/equipement/{idEquipement}")
-    public ResponseEntity<vehiculeDTO> unassignEquipementFromVehicule(@PathVariable Long idVehicule,
-                                                                   @PathVariable Long idEquipement) {
-        return ResponseEntity.ok(vehiculeService.toDTO(vehiculeService.unassignEquipementFromVehicule(idVehicule, idEquipement)));
+    @GetMapping("/recherche/tarif/{min}/{max}")
+    public List<VehiculeResumeDTO> findByTarif(@PathVariable BigDecimal min, @PathVariable BigDecimal max) {
+        return vehiculeService.findByTarifEntre(min, max);
     }
 
-    @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<String> handleNotFound(EntityNotFoundException e) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+    @GetMapping("/recherche/modele/{motCle}")
+    public List<VehiculeResumeDTO> findByModele(@PathVariable String motCle) {
+        return vehiculeService.findByModeleContenant(motCle);
     }
 
+    @GetMapping("/recherche/categories/{categories}")
+    public List<VehiculeResumeDTO> findByCategories(@PathVariable List<CategorieVehicule> categories) {
+        return vehiculeService.findByCategories(categories);
+    }
 
-    // Cree un vehicule et l'affecte a une agence : POST /api/vehicules/agence/{idAgence}
-    @PostMapping("/agence/{idAgence}")
-    public ResponseEntity<vehiculeDTO> addVehiculeAndAssignToAgence(@PathVariable Long idAgence,
-                                                                 @RequestBody Vehicule vehicule) {
-        Vehicule created = vehiculeService.addVehiculeAndAssignToAgence(idAgence, vehicule);
-        return new ResponseEntity<>(vehiculeService.toDTO(created), HttpStatus.CREATED);
+    @GetMapping("/recherche/existe/{immatriculation}")
+    public boolean existsByImmatriculation(@PathVariable String immatriculation) {
+        return vehiculeService.existsByImmatriculation(immatriculation);
+    }
 
+    @GetMapping("/recherche/nombre/{statut}")
+    public long countByStatut(@PathVariable StatutVehicule statut) {
+        return vehiculeService.countByStatut(statut);
+    }
+
+    @GetMapping("/recherche/moins-chers")
+    public List<VehiculeResumeDTO> findTroisMoinsChers() {
+        return vehiculeService.findTroisMoinsChers();
+    }
+
+    @GetMapping("/recherche/agence/{agenceId}")
+    public List<VehiculeResumeDTO> findByAgence(@PathVariable Long agenceId) {
+        return vehiculeService.findByAgence(agenceId);
+    }
+
+    @GetMapping("/recherche/sans-agence")
+    public List<VehiculeResumeDTO> findSansAgence() {
+        return vehiculeService.findSansAgence();
+    }
+
+    @GetMapping("/ville/{ville}")
+    public List<VehiculeResumeDTO> findByVilleAgence(@PathVariable String ville) {
+        return vehiculeService.findByVilleAgence(ville);
+    }
+
+    @GetMapping("/equipement/{libelle}")
+    public List<VehiculeResumeDTO> findByEquipement(@PathVariable String libelle) {
+        return vehiculeService.findByEquipement(libelle);
+    }
+
+    @GetMapping("/equipements/minimum/{n}")
+    public List<VehiculeResumeDTO> findAvecAuMoinsNEquipements(@PathVariable long n) {
+        return vehiculeService.findAvecAuMoinsNEquipements(n);
+    }
+
+    @GetMapping("/client/{clientId}")
+    public List<VehiculeResumeDTO> findReservesParClient(@PathVariable Long clientId) {
+        return vehiculeService.findReservesParClient(clientId);
+    }
+
+    @GetMapping("/jamais-reserves")
+    public List<VehiculeResumeDTO> findJamaisReserves() {
+        return vehiculeService.findJamaisReserves();
+    }
+
+    @GetMapping("/maintenance/{date}")
+    public List<VehiculeResumeDTO> findEnMaintenanceLe(
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return vehiculeService.findEnMaintenanceLe(date);
+    }
+
+    @GetMapping("/statistiques/agences")
+    public List<NbVehiculesAgenceDTO> compterParAgence() {
+        return vehiculeService.compterParAgence();
     }
 }

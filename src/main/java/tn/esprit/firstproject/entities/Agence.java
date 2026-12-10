@@ -29,3 +29,4 @@ public class Agence {
     @OneToMany(mappedBy = "agence", fetch = FetchType.LAZY)
     private Set<Vehicule> vehicules;
 }
+
