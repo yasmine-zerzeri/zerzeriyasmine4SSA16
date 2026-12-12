@@ -14,5 +14,8 @@ public interface IAgenceService {
     Agence updateAgence(Agence agence);
 
     void removeAgence(Long idAgence);
-}
 
+    Agence affecterEmploye(Long agenceId, Long employeId);
+
+    Agence desaffecterEmploye(Long agenceId, Long employeId);
+}

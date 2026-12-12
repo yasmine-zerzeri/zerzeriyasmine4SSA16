@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
+import java.util.HashSet;
 import java.util.Set;
 
 @Entity
@@ -41,10 +42,19 @@ public class Vehicule {
             joinColumns = @JoinColumn(name = "vehicule_id"),
             inverseJoinColumns = @JoinColumn(name = "equipement_id")
     )
-    private Set<Equipement> equipements;
+    private Set<Equipement> equipements = new HashSet<>();
 
     @JsonIgnore
     @OneToMany(mappedBy = "vehicule")
     private Set<Reservation> reservations;
 
+    public void addEquipement(Equipement equipement) {
+        equipements.add(equipement);
+        equipement.getVehicules().add(this);
+    }
+
+    public void removeEquipement(Equipement equipement) {
+        equipements.remove(equipement);
+        equipement.getVehicules().remove(this);
+    }
 }

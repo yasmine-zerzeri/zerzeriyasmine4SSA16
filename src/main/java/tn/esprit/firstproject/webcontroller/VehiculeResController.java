@@ -1,5 +1,7 @@
 package tn.esprit.firstproject.webcontroller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -65,10 +67,22 @@ public class VehiculeResController {
         return vehiculeService.assignVehiculeToAgence(idVehicule, idAgence);
     }
 
-    @PutMapping("/{idVehicule}/equipement/{idEquipement}")
-    public VehiculeResponseDTO assignEquipementToVehicule(@PathVariable Long idVehicule,
-                                                          @PathVariable Long idEquipement) {
-        return vehiculeService.assignEquipementToVehicule(idVehicule, idEquipement);
+    @Operation(summary = "Affecter un equipement a un vehicule")
+    @ApiResponse(responseCode = "200", description = "Equipement affecte")
+    @ApiResponse(responseCode = "404", description = "Vehicule ou equipement introuvable")
+    @ApiResponse(responseCode = "409", description = "Equipement deja affecte a ce vehicule")
+    @PostMapping("/{id}/equipements/{equipementId}")
+    public VehiculeResponseDTO affecterEquipement(@PathVariable Long id, @PathVariable Long equipementId) {
+        return vehiculeService.affecterEquipement(id, equipementId);
+    }
+
+    @Operation(summary = "Retirer un equipement d'un vehicule", description = "L'equipement est conserve")
+    @ApiResponse(responseCode = "200", description = "Equipement retire")
+    @ApiResponse(responseCode = "404", description = "Vehicule ou equipement introuvable")
+    @ApiResponse(responseCode = "409", description = "Equipement non affecte a ce vehicule")
+    @DeleteMapping("/{id}/equipements/{equipementId}")
+    public VehiculeResponseDTO desaffecterEquipement(@PathVariable Long id, @PathVariable Long equipementId) {
+        return vehiculeService.desaffecterEquipement(id, equipementId);
     }
 
     @GetMapping("/recherche/marque/{marque}")

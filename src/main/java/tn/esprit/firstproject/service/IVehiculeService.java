@@ -25,7 +25,9 @@ public interface IVehiculeService {
 
     VehiculeResponseDTO assignVehiculeToAgence(Long idVehicule, Long idAgence);
 
-    VehiculeResponseDTO assignEquipementToVehicule(Long idVehicule, Long idEquipement);
+    VehiculeResponseDTO affecterEquipement(Long vehiculeId, Long equipementId);
+
+    VehiculeResponseDTO desaffecterEquipement(Long vehiculeId, Long equipementId);
 
     List<VehiculeResumeDTO> findByMarque(String marque);
 

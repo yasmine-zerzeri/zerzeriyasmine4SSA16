@@ -15,13 +15,13 @@ import tn.esprit.firstproject.web.dto.NbVehiculesAgenceDTO;
 import tn.esprit.firstproject.web.dto.VehiculeRequestDTO;
 import tn.esprit.firstproject.web.dto.VehiculeResponseDTO;
 import tn.esprit.firstproject.web.dto.VehiculeResumeDTO;
+import tn.esprit.firstproject.web.exception.BusinessRuleException;
 import tn.esprit.firstproject.web.exception.DuplicateResourceException;
 import tn.esprit.firstproject.web.exception.ResourceNotFoundException;
 import tn.esprit.firstproject.web.mapper.VehiculeMapper;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.HashSet;
 import java.util.List;
 
 @Service
@@ -55,8 +55,7 @@ public class VehiculeServiceImpl implements IVehiculeService {
         }
         Agence agence = chargerAgence(dto.agenceId());
         Vehicule vehicule = vehiculeMapper.toEntity(dto);
-        vehicule.setAgence(agence);
-        vehicule.setEquipements(new HashSet<>());
+        agence.addVehicule(vehicule);
         return vehiculeMapper.toDto(vehiculeRepository.save(vehicule));
     }
 
@@ -69,8 +68,8 @@ public class VehiculeServiceImpl implements IVehiculeService {
             throw new DuplicateResourceException("Immatriculation deja utilisee : " + dto.immatriculation());
         }
         vehiculeMapper.updateEntity(dto, vehicule);
-        vehicule.setAgence(chargerAgence(dto.agenceId()));
-        return vehiculeMapper.toDto(vehiculeRepository.save(vehicule));
+        changerAgence(vehicule, chargerAgence(dto.agenceId()));
+        return vehiculeMapper.toDto(vehicule);
     }
 
     @Override
@@ -86,21 +85,35 @@ public class VehiculeServiceImpl implements IVehiculeService {
     @Transactional
     public VehiculeResponseDTO assignVehiculeToAgence(Long idVehicule, Long idAgence) {
         Vehicule vehicule = chargerVehicule(idVehicule);
-        vehicule.setAgence(chargerAgence(idAgence));
-        return vehiculeMapper.toDto(vehiculeRepository.save(vehicule));
+        // Affectation ou transfert : retrait de l'ancienne agence puis ajout dans la nouvelle
+        changerAgence(vehicule, chargerAgence(idAgence));
+        return vehiculeMapper.toDto(vehicule);
     }
 
     @Override
     @Transactional
-    public VehiculeResponseDTO assignEquipementToVehicule(Long idVehicule, Long idEquipement) {
-        Vehicule vehicule = chargerVehicule(idVehicule);
-        Equipement equipement = equipementRepository.findById(idEquipement)
-                .orElseThrow(() -> new ResourceNotFoundException("Equipement introuvable : " + idEquipement));
-        if (vehicule.getEquipements() == null) {
-            vehicule.setEquipements(new HashSet<>());
+    public VehiculeResponseDTO affecterEquipement(Long vehiculeId, Long equipementId) {
+        Vehicule vehicule = chargerVehicule(vehiculeId);
+        Equipement equipement = chargerEquipement(equipementId);
+        if (vehicule.getEquipements().contains(equipement)) {
+            throw new BusinessRuleException(
+                    "L'equipement " + equipementId + " est deja affecte au vehicule " + vehiculeId);
         }
-        vehicule.getEquipements().add(equipement);
-        return vehiculeMapper.toDto(vehiculeRepository.save(vehicule));
+        vehicule.addEquipement(equipement); // INSERT dans vehicule_equipement au commit
+        return vehiculeMapper.toDto(vehicule);
+    }
+
+    @Override
+    @Transactional
+    public VehiculeResponseDTO desaffecterEquipement(Long vehiculeId, Long equipementId) {
+        Vehicule vehicule = chargerVehicule(vehiculeId);
+        Equipement equipement = chargerEquipement(equipementId);
+        if (!vehicule.getEquipements().contains(equipement)) {
+            throw new BusinessRuleException(
+                    "L'equipement " + equipementId + " n'est pas affecte au vehicule " + vehiculeId);
+        }
+        vehicule.removeEquipement(equipement); // DELETE dans vehicule_equipement, equipement conserve
+        return vehiculeMapper.toDto(vehicule);
     }
 
     @Override
@@ -214,5 +227,21 @@ public class VehiculeServiceImpl implements IVehiculeService {
     private Agence chargerAgence(Long id) {
         return agenceRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Agence introuvable : " + id));
+    }
+
+    private Equipement chargerEquipement(Long id) {
+        return equipementRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Equipement introuvable : " + id));
+    }
+
+    private void changerAgence(Vehicule vehicule, Agence nouvelleAgence) {
+        Agence ancienne = vehicule.getAgence();
+        if (ancienne != null) {
+            if (ancienne.getIdAgence().equals(nouvelleAgence.getIdAgence())) {
+                return;
+            }
+            ancienne.removeVehicule(vehicule);
+        }
+        nouvelleAgence.addVehicule(vehicule);
     }
 }

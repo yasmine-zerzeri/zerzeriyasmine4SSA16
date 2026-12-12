@@ -1,11 +1,12 @@
 package tn.esprit.firstproject.webcontroller;
 
-import jakarta.persistence.EntityNotFoundException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tn.esprit.firstproject.entities.Agence;
 import tn.esprit.firstproject.service.IAgenceService;
-import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.List;
 
@@ -49,14 +49,30 @@ public class AgenceResController {
         return ResponseEntity.ok(agenceService.updateAgence(agence));
     }
 
+    @Operation(summary = "Supprimer une agence", description = "Les employes et vehicules sont desaffectes, pas supprimes")
+    @ApiResponse(responseCode = "204", description = "Agence supprimee")
+    @ApiResponse(responseCode = "404", description = "Agence introuvable")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteAgence(@PathVariable Long id) {
         agenceService.removeAgence(id);
         return ResponseEntity.noContent().build();
     }
 
-    @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<String> handleNotFound(EntityNotFoundException e) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+    @Operation(summary = "Affecter un employe a une agence")
+    @ApiResponse(responseCode = "200", description = "Employe affecte, agence mise a jour retournee")
+    @ApiResponse(responseCode = "404", description = "Agence ou employe introuvable")
+    @ApiResponse(responseCode = "409", description = "Employe deja affecte (a cette agence ou a une autre)")
+    @PostMapping("/{agenceId}/employes/{employeId}")
+    public ResponseEntity<Agence> affecterEmploye(@PathVariable Long agenceId, @PathVariable Long employeId) {
+        return ResponseEntity.ok(agenceService.affecterEmploye(agenceId, employeId));
+    }
+
+    @Operation(summary = "Desaffecter un employe d'une agence", description = "L'employe est conserve, sans agence")
+    @ApiResponse(responseCode = "200", description = "Employe desaffecte, agence mise a jour retournee")
+    @ApiResponse(responseCode = "404", description = "Agence ou employe introuvable")
+    @ApiResponse(responseCode = "409", description = "L'employe n'est pas affecte a cette agence")
+    @DeleteMapping("/{agenceId}/employes/{employeId}")
+    public ResponseEntity<Agence> desaffecterEmploye(@PathVariable Long agenceId, @PathVariable Long employeId) {
+        return ResponseEntity.ok(agenceService.desaffecterEmploye(agenceId, employeId));
     }
 }

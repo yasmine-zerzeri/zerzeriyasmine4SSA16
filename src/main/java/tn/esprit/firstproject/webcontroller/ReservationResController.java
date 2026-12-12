@@ -1,5 +1,7 @@
 package tn.esprit.firstproject.webcontroller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -13,7 +15,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import tn.esprit.firstproject.entities.Contrat;
 import tn.esprit.firstproject.entities.Reservation;
+import tn.esprit.firstproject.service.IContratService;
 import tn.esprit.firstproject.service.IReservationService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -26,6 +30,17 @@ import java.util.List;
 public class ReservationResController {
 
     private final IReservationService reservationService;
+    private final IContratService contratService;
+
+    @Operation(summary = "Etablir le contrat d'une reservation", description = "Le contrat peut contenir ses paiements")
+    @ApiResponse(responseCode = "201", description = "Contrat et paiements crees")
+    @ApiResponse(responseCode = "400", description = "Paiement invalide : rien n'est enregistre")
+    @ApiResponse(responseCode = "404", description = "Reservation introuvable")
+    @ApiResponse(responseCode = "409", description = "La reservation possede deja un contrat")
+    @PostMapping("/{id}/contrat")
+    public ResponseEntity<Contrat> creerContrat(@PathVariable Long id, @RequestBody Contrat contrat) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(contratService.creerContrat(id, contrat));
+    }
 
     @PostMapping
     public ResponseEntity<Reservation> createReservation(@RequestBody Reservation reservation) {

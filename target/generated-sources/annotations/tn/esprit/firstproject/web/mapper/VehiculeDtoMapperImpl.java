@@ -17,7 +17,7 @@ import tn.esprit.firstproject.web.dto.VehiculeResumeDTO;
 
 @Generated(
     value = "org.mapstruct.ap.MappingProcessor",
-    date = "2026-12-10T13:21:21+0100",
+    date = "2026-12-12T12:01:46+0100",
     comments = "version: 1.6.3, compiler: javac, environment: Java 17.0.14 (JetBrains s.r.o.)"
 )
 @Component

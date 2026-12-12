@@ -3,6 +3,7 @@ package tn.esprit.firstproject.entities;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
+import java.util.HashSet;
 import java.util.Set;
 
 @Entity
@@ -20,6 +21,6 @@ public class Equipement {
 
     @ManyToMany(mappedBy = "equipements", fetch = FetchType.LAZY)
     @JsonIgnore
-    private Set<Vehicule> vehicules;
+    private Set<Vehicule> vehicules = new HashSet<>();
 
 }

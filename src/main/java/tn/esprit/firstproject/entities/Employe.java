@@ -1,6 +1,7 @@
 package tn.esprit.firstproject.entities;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -25,4 +26,10 @@ public class Employe {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "agence_id")
     private Agence agence;
+
+    // Rend le lien visible cote employe dans le JSON, sans reserialiser l'agence (pas de boucle)
+    @JsonProperty(value = "agenceId", access = JsonProperty.Access.READ_ONLY)
+    public Long getAgenceId() {
+        return agence == null ? null : agence.getIdAgence();
+    }
 }
